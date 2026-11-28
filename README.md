@@ -21,6 +21,7 @@
 | 경마 레이스 | https://horse-race-web.vercel.app | jkh76/horse-race |
 | 블라인드 포커 | https://hiddenpoker.vercel.app | jkh76/hiddenpoker |
 | 네모세기 | https://countsqaure.vercel.app | jkh76/count4 |
+| 제기차기 | https://jegi.vercel.app | jkh76/jegi |
 
 ## 게임 추가·수정
 
