@@ -13,14 +13,14 @@
 | 스컬킹 | https://skullking-jkh.vercel.app | jkh76/skullking |
 | 해저탐험 | https://deepseaadventure.vercel.app | jkh76/deepsea |
 | 플래그 메모리 | https://flagmemory.vercel.app | jkh76/flagmemory |
-| 땅따먹기 | https://flickland.vercel.app | jkh76/hopscotch |
+| 블라인드 포커 | https://hiddenpoker.vercel.app | jkh76/hiddenpoker |
 | 우봉고 | https://ubongom.vercel.app | jkh76/ubongo |
 | 울타리 치기(Slitherlink) | https://slitherlinks.vercel.app | jkh76/slitherlink |
 | 오딘 카드 대전 | https://odin-card.vercel.app | jkh76/odin |
 | 흑과 백 | https://bnwduel.vercel.app | jkh76/bnw |
 | 벌칙 룰렛 | https://funnyroulet.vercel.app | jkh76/funnyroulet |
 | 경마 레이스 | https://horse-race-web.vercel.app | jkh76/horse-race |
-| 블라인드 포커 | https://hiddenpoker.vercel.app | jkh76/hiddenpoker |
+| 땅따먹기 | https://flickland.vercel.app | jkh76/hopscotch |
 | 네모세기 | https://countsqaure.vercel.app | jkh76/count4 |
 | 제기차기 | https://jegi.vercel.app | jkh76/jegi |
 
