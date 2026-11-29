@@ -10,9 +10,10 @@
 | 게임 | 주소 | 저장소 |
 | --- | --- | --- |
 | Hit, Stay | https://hitstay.vercel.app | jkh76/hitstay |
+| 스컬킹 | https://skullking-jkh.vercel.app | jkh76/skullking |
+| 해저탐험 | https://deepseaadventure.vercel.app | jkh76/deepsea |
 | 플래그 메모리 | https://flagmemory.vercel.app | jkh76/flagmemory |
 | 땅따먹기 | https://flickland.vercel.app | jkh76/hopscotch |
-| 해저탐험 | https://deepseaadventure.vercel.app | jkh76/deepsea |
 | 우봉고 | https://ubongom.vercel.app | jkh76/ubongo |
 | 울타리 치기(Slitherlink) | https://slitherlinks.vercel.app | jkh76/slitherlink |
 | 오딘 카드 대전 | https://odin-card.vercel.app | jkh76/odin |
