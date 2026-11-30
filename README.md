@@ -24,6 +24,7 @@
 | 네모세기 | https://countsqaure.vercel.app | jkh76/count4 |
 | 제기차기 | https://jegi.vercel.app | jkh76/jegi |
 | 초성게임 | https://chosung.vercel.app | jkh76/chosung |
+| 사자성어 이어말하기 | https://4idiom.vercel.app | jkh76/4idiom |
 
 ## 게임 추가·수정
 
