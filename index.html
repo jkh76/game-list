@@ -63,6 +63,25 @@
   .btns button:hover{ background:var(--tab) }
   .btns button:active{ transform:translateY(1px) }
   .btns button:focus-visible{ outline:3px solid #4a7cff; outline-offset:-3px }
+  /* 순서 바꾸기 */
+  .grip{ flex:none; width:22px; height:40px; margin:0 -4px 0 -4px; padding:0; border:0; background:transparent;
+    color:#b3ab9b; font-size:20px; line-height:1; cursor:grab; touch-action:none; border-radius:8px;
+    display:grid; place-items:center; user-select:none; -webkit-user-select:none }
+  .grip:hover{ color:var(--ink); background:#f3efe6 }
+  .grip:focus-visible{ outline:3px solid #4a7cff; outline-offset:-1px; color:var(--ink) }
+  li.dragging{ position:relative; z-index:5; background:#fff; border-bottom-color:transparent;
+    box-shadow:3px 4px 0 var(--line), 0 0 0 2px var(--line); transition:none; cursor:grabbing }
+  li.dragging .grip{ cursor:grabbing; color:var(--ink) }
+  body.is-dragging, body.is-dragging *{ cursor:grabbing !important; user-select:none; -webkit-user-select:none }
+  li.moved{ animation:flash .7s ease-out }
+  @keyframes flash{ from{ background:var(--tab) } to{ background:transparent } }
+  .order-bar{ display:flex; justify-content:center; gap:8px; align-items:center; margin:-6px 0 12px;
+    font-size:12.5px; color:var(--muted) }
+  .order-bar button{ font:inherit; font-size:12.5px; padding:3px 10px; border-radius:10px; border:1.5px solid var(--line);
+    background:#fff; color:var(--ink); cursor:pointer }
+  .order-bar button:hover{ background:var(--tab) }
+  .order-bar[hidden]{ display:none }
+
   footer{ max-width:640px; margin:18px auto 0; text-align:center; color:var(--muted); font-size:12.5px; line-height:1.7 }
   footer .notice{ display:block; margin-top:6px; font-size:12px; word-break:keep-all }
 
@@ -102,6 +121,7 @@
     .tab{ font-size:24px; padding:8px 26px }
     li{ gap:8px; padding:9px 4px }
     .num{ width:22px; font-size:19px }
+    .grip{ width:20px; margin:0 -4px 0 -6px }
     .icon{ width:34px; height:34px }
     .name b{ font-size:20px }
     .name small{ display:none }
@@ -114,9 +134,14 @@
 <main class="board">
   <h1 class="tab">클로드 게임 리스트</h1>
   <p class="sub">클로드와 함께 만든 웹 게임 모음</p>
+  <div class="order-bar" id="order-bar" hidden>
+    <span>내가 바꾼 순서로 보고 있어요</span>
+    <button type="button" id="order-reset">기본 순서로</button>
+  </div>
   <ol id="list"></ol>
 </main>
-<footer>‘바로가기’는 새 창으로 열려요 · 창 크기는 자유롭게 조절할 수 있어요
+<footer>‘바로가기’는 새 창으로 열려요 · 창 크기는 자유롭게 조절할 수 있어요<br>
+  왼쪽 ⠿를 위아래로 끌어 순서를 바꾸면 이 브라우저에 저장돼요
   <span class="notice">이 페이지의 게임은 TV 프로그램과 보드게임을 참고해 개인 학습·취미용으로 만든 팬메이드 작품입니다.<br>원작의 저작권은 각 권리자에게 있습니다.</span>
 </footer>
 
@@ -502,19 +527,151 @@ const GAMES = [
 
 /* ── 목록 그리기 ── */
 const list = document.getElementById("list");
-GAMES.forEach((g, i) => {
-  const li = document.createElement("li");
-  li.innerHTML = `
-    <span class="num">${i + 1}.</span>
-    <span class="icon">${g.icon ? `<img src="${g.icon}" alt="" loading="lazy">` : g.emoji}</span>
-    <span class="name"><b>${g.name}</b><small>${g.desc}</small></span>
-    <span class="btns">
-      <button type="button" data-rules="${i}">규칙</button>
-      <button type="button" data-play="${i}">바로가기</button>
-    </span>`;
-  const img = li.querySelector("img");
-  if (img) img.onerror = () => { img.parentElement.textContent = g.emoji; };
-  list.appendChild(li);
+const ORDER_KEY = "gameListOrder";      // 이 브라우저에 저장되는 순서 (게임 주소 목록)
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem(ORDER_KEY) || "null"); } catch(e){ return null; } },
+  set(v){ try { localStorage.setItem(ORDER_KEY, JSON.stringify(v)); } catch(e){} },
+  del(){ try { localStorage.removeItem(ORDER_KEY); } catch(e){} }
+};
+
+/* 저장된 순서대로 게임 번호(GAMES의 위치)를 정렬. 저장 후 새로 추가된 게임은 맨 위에 */
+function orderedIndexes() {
+  const saved = store.get();
+  const all = GAMES.map((_, i) => i);
+  if (!Array.isArray(saved)) return all;
+  const byUrl = new Map(GAMES.map((g, i) => [g.url, i]));
+  const known = saved.map(u => byUrl.get(u)).filter(i => i !== undefined);
+  const fresh = all.filter(i => !known.includes(i));
+  return [...fresh, ...known];
+}
+
+function render() {
+  list.innerHTML = "";
+  orderedIndexes().forEach(i => {
+    const g = GAMES[i];
+    const li = document.createElement("li");
+    li.dataset.idx = i;
+    li.innerHTML = `
+      <button type="button" class="grip" aria-label="${g.name} 순서 옮기기 (위·아래 방향키)" title="끌어서 순서 바꾸기">⠿</button>
+      <span class="num"></span>
+      <span class="icon">${g.icon ? `<img src="${g.icon}" alt="" loading="lazy">` : g.emoji}</span>
+      <span class="name"><b>${g.name}</b><small>${g.desc}</small></span>
+      <span class="btns">
+        <button type="button" data-rules="${i}">규칙</button>
+        <button type="button" data-play="${i}">바로가기</button>
+      </span>`;
+    const img = li.querySelector("img");
+    if (img) img.onerror = () => { img.parentElement.textContent = g.emoji; };
+    list.appendChild(li);
+  });
+  renumber();
+}
+function renumber() {
+  [...list.children].forEach((li, n) => li.querySelector(".num").textContent = (n + 1) + ".");
+  document.getElementById("order-bar").hidden = !Array.isArray(store.get());
+}
+function saveOrder() {
+  const urls = [...list.children].map(li => GAMES[li.dataset.idx].url);
+  const isDefault = urls.every((u, n) => u === GAMES[n].url);
+  if (isDefault) store.del(); else store.set(urls);
+  renumber();
+}
+document.getElementById("order-reset").onclick = () => { store.del(); render(); };
+render();
+
+/* ── 끌어서 순서 바꾸기 (마우스·터치 모두) ── */
+let drag = null;
+function slide(el, fromTop) {               // 자리를 비켜 준 줄을 부드럽게 이동
+  const d = fromTop - el.offsetTop;
+  if (!d) return;
+  el.style.transition = "none";
+  el.style.transform = `translateY(${d}px)`;
+  el.getBoundingClientRect();
+  el.style.transition = "transform .16s ease";
+  el.style.transform = "";
+}
+function dragUpdate() {
+  const { li, origin } = drag;              // origin: 끌기 시작할 때 이 줄의 원래 위치
+  let dy = drag.clientY + window.scrollY - drag.startPageY;
+  const first = list.firstElementChild, last = list.lastElementChild;
+  const minTop = first.offsetTop, maxTop = last.offsetTop + last.offsetHeight - li.offsetHeight;
+  const top = Math.max(minTop, Math.min(maxTop, origin + dy));   // 화면에는 목록 밖으로 못 나가게
+  const pos = origin + dy;                 // 자리 판정은 실제 손가락 위치로 (맨 위·맨 아래도 가능)
+  const dir = Math.sign(pos - (drag.lastPos ?? pos)); // 지금 움직이는 방향만 판정해서 덜덜 떨림 방지
+  drag.lastPos = pos;
+  const SWAP = 0.3;                        // 옆 줄을 30%만 덮어도 자리 바꾸기
+  let moved = true;
+  while (moved && dir) {
+    moved = false;
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    if (dir > 0 && next && pos + li.offsetHeight - next.offsetTop > next.offsetHeight * SWAP) {
+      const t = next.offsetTop; list.insertBefore(next, li); slide(next, t); moved = true;
+    } else if (dir < 0 && prev && prev.offsetTop + prev.offsetHeight - pos > prev.offsetHeight * SWAP) {
+      // 끌고 있는 줄을 DOM에서 옮기면 끌기가 끊기므로, 위 줄을 아래로 보냄
+      const t = prev.offsetTop; list.insertBefore(prev, li.nextSibling); slide(prev, t); moved = true;
+    }
+  }
+  li.style.transform = `translateY(${top - li.offsetTop}px)`;
+}
+function autoScroll() {
+  if (!drag) return;
+  const edge = 70, y = drag.clientY, h = window.innerHeight;
+  let v = 0;
+  if (y < edge) v = -Math.ceil((edge - y) / 5);
+  else if (y > h - edge) v = Math.ceil((y - (h - edge)) / 5);
+  if (v) { window.scrollBy(0, v); dragUpdate(); }
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+list.addEventListener("pointerdown", e => {
+  const grip = e.target.closest(".grip");
+  if (!grip || (e.pointerType === "mouse" && e.button !== 0)) return;
+  e.preventDefault();
+  const li = grip.closest("li");
+  grip.setPointerCapture(e.pointerId);
+  drag = { li, grip, id: e.pointerId, clientY: e.clientY,
+           startPageY: e.clientY + window.scrollY, origin: li.offsetTop };
+  li.classList.add("dragging");
+  document.body.classList.add("is-dragging");
+  drag.raf = requestAnimationFrame(autoScroll);
+});
+list.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.clientY = e.clientY;
+  dragUpdate();
+});
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const { li } = drag;
+  cancelAnimationFrame(drag.raf);
+  const off = parseFloat((li.style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
+  li.classList.remove("dragging");
+  document.body.classList.remove("is-dragging");
+  li.style.transition = "transform .16s ease";
+  li.style.transform = off ? `translateY(${off}px)` : "";
+  li.getBoundingClientRect();
+  li.style.transform = "";
+  setTimeout(() => { li.style.transition = ""; }, 200);
+  drag = null;
+  saveOrder();
+}
+list.addEventListener("pointerup", endDrag);
+list.addEventListener("pointercancel", endDrag);
+list.addEventListener("lostpointercapture", endDrag);
+
+/* 키보드: 손잡이에 초점을 두고 ↑ ↓ */
+list.addEventListener("keydown", e => {
+  const grip = e.target.closest(".grip");
+  if (!grip || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+  e.preventDefault();
+  const li = grip.closest("li");
+  const other = e.key === "ArrowUp" ? li.previousElementSibling : li.nextElementSibling;
+  if (!other) return;
+  const t = other.offsetTop;
+  if (e.key === "ArrowUp") list.insertBefore(other, li.nextSibling); else list.insertBefore(other, li);
+  slide(other, t);
+  grip.focus();
+  li.classList.remove("moved"); void li.offsetWidth; li.classList.add("moved");
+  saveOrder();
 });
 
 /* ── 새 창으로 게임 열기 (메뉴바·상태바 없이, 크기 조절 가능) ── */
